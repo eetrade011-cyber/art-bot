@@ -89,13 +89,11 @@ func main() {
 	menu := &tb.ReplyMarkup{}
 	btnOrder := menu.Text("🎨 Заказать арт")
 	btnPrice := menu.Text("💰 Прайс")
-	btnReviews := menu.URL("⭐ Отзывы", "https://t.me/choso_otziv_jjj")
 	btnContact := menu.Text("💬 Связаться с художником")
 	btnInfo := menu.Text("❓ Информация")
 	menu.Reply(
 		menu.Row(btnOrder),
 		menu.Row(btnPrice),
-		menu.Row(btnReviews),
 		menu.Row(btnContact),
 		menu.Row(btnInfo),
 	)
@@ -103,12 +101,16 @@ func main() {
 	// --- Обработчики кнопок ---
 
 	b.Handle("/start", func(c tb.Context) error {
-		return c.Send("🌸 Добро пожаловать в мастерскую!\n\n💰 Цены — в кнопке «Прайс».\n⭐ Отзывы — по кнопке ниже.\n✍️ Для заказа или вопросов выберите действие:", menu)
+		return c.Send("🌸 Добро пожаловать в мастерскую!\n\n💰 Цены — в кнопке «Прайс».\n⭐ Отзывы — https://t.me/choso_otziv_jjj.\n✍️ Для заказа или вопросов выберите действие:", menu)
 	})
 
 	b.Handle(&btnOrder, func(c tb.Context) error {
 		text := "🎨 <b>Оформление заказа:</b>\n\n" +
-			"Для начала работы внесите предоплату.\n\n" +
+			"- Фотография персонажа(ей) + поза или описать идею ее\n" +
+		    "- Если есть сразу предметы/животных прописать\n" +
+		    "- фон тоже описываем, если просто белый фон - говорим\n" +
+		    "- говорим какое освещение или другие детали нужно сделать\n" +
+		    "ОПЛАТА ПОСЛЕ СКЕТЧА!\n\n"+
 			"💳 <b>Реквизиты:</b>\n" +
 			"Карта: <code>" + CARD_NUMBER + "</code>\n" +
 			"Банк: T-Банк\n\n" +
