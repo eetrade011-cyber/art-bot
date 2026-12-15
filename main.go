@@ -148,20 +148,40 @@ func main() {
 
 	// --- Логика Посредника с БД ---
 
-	// 1. Пересылка ФОТО
+	// 1. Пересылка ФОТО (и от пользователя, и от клиента)
 	b.Handle(tb.OnPhoto, func(c tb.Context) error {
-		if c.Sender().ID == CLIENT_ID {
+		senderID := c.Sender().ID
+		photo := c.Message().Photo
+
+		// СЦЕНАРИЙ А: Клиент отвечает фото через Reply
+		if senderID == CLIENT_ID {
+			if c.Message().ReplyTo != nil {
+				replyMsgID := c.Message().ReplyTo.ID
+
+				var targetUserID int64
+				err := db.QueryRow("SELECT user_id FROM message_links WHERE client_msg_id = ?", replyMsgID).Scan(&targetUserID)
+
+				if err == nil {
+					log.Printf("✅ Отправка фото пользователю ID: %d", targetUserID)
+					b.Send(&tb.User{ID: targetUserID}, photo)
+					db.Exec("DELETE FROM message_links WHERE client_msg_id = ?", replyMsgID)
+					return c.Send("📸 Фото отправлено пользователю.")
+				} else {
+					log.Printf("⚠️ Связь не найдена для фото MsgID: %d", replyMsgID)
+					return c.Send("⚠️ Не удалось определить получателя. Сообщение может быть устаревшим.")
+				}
+			}
 			return nil
 		}
 
-		photo := c.Message().Photo
+		// СЦЕНАРИЙ Б: Пользователь шлёт фото (скриншот)
 		sentMsg, err := b.Send(&tb.User{ID: CLIENT_ID}, photo)
 		if err != nil {
-			log.Printf("Ошибка отправки фото: %v", err)
+			log.Printf("Ошибка отправки фото клиенту: %v", err)
 			return nil
 		}
 
-		db.Exec("INSERT OR REPLACE INTO message_links (client_msg_id, user_id) VALUES (?, ?)", sentMsg.ID, c.Sender().ID)
+		db.Exec("INSERT OR REPLACE INTO message_links (client_msg_id, user_id) VALUES (?, ?)", sentMsg.ID, senderID)
 		return c.Send("✅ Скриншот передан художнику!")
 	})
 
